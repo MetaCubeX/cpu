@@ -42,7 +42,8 @@ func TestDisableV(t *testing.T) {
 		t.Skip("skipping test: can't run on GORISCV64>rva22u64")
 	}
 
-	runDebugOptionsTest(t, "TestVDebugOption", "cpu.v=off")
+	// Check the dependent extensions in the same subprocess with V disabled.
+	runDebugOptionsTest(t, "Test(VDebugOption|RISCV64.*HasV)", "cpu.v=off")
 }
 
 func TestVDebugOption(t *testing.T) {

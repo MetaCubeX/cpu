@@ -38,9 +38,19 @@ func doinit() {
 	}
 
 	doDerived = func() {
-		// If the vector extension is disabled by GODEBUG, then the VLENB is zero.
+		// Vector instructions and the register length require V, even when
+		// hwprobe reported the extensions before GODEBUG disabled V.
 		if !RISCV64.HasV {
 			RISCV64.VLENB = 0
+			RISCV64.HasZvbb = false
+			RISCV64.HasZvbc = false
+			RISCV64.HasZvkg = false
+			RISCV64.HasZvkned = false
+			RISCV64.HasZvknha = false
+			RISCV64.HasZvknhb = false
+			RISCV64.HasZvksed = false
+			RISCV64.HasZvksh = false
+			RISCV64.HasZvkt = false
 		}
 	}
 
