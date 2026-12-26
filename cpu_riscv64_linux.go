@@ -9,17 +9,14 @@ package cpu
 import (
 	"syscall"
 	"unsafe"
-	_ "unsafe"
 )
 
 // RISC-V extension discovery for Linux uses the riscv_hwprobe interface, which
 // reports explicitly versioned extensions
 // See https://docs.kernel.org/arch/riscv/hwprobe.html.
 //
-// hwprobe is queried through the vDSO when available: that answers this query
-// from the vDSO data page without a syscall, so it still works under a seccomp
-// filter that blocks the syscall. Otherwise the riscv_hwprobe syscall is used.
-// Both paths are in runtime.internal_cpu_riscvHWProbe.
+// The Go runtime's vDSO wrapper is restricted to internal/cpu, so this
+// module uses the riscv_hwprobe syscall directly.
 //
 // On kernels predating riscv_hwprobe, no extensions are detected and vector
 // code degrades to scalar.
@@ -51,7 +48,6 @@ type riscvHWProbePairs struct {
 	value uint64
 }
 
-//go:linkname riscvHWProbe
 func riscvHWProbe(pairs []riscvHWProbePairs, flags uint) bool {
 	// sys_RISCV_HWPROBE is copied from golang.org/x/sys/unix/zsysnum_linux_riscv64.go.
 	const sys_RISCV_HWPROBE uintptr = 258
