@@ -2,18 +2,22 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
+//go:build arm64
+
 package cpu_test
 
 import (
-	"internal/cpu"
-	"internal/syscall/windows"
-	"runtime"
+	"os"
+	"strings"
+	"syscall"
 	"testing"
+
+	"github.com/metacubex/cpu"
 )
 
 func TestARM64WindowsFeatures(t *testing.T) {
-	if runtime.GOARCH != "amd64" {
-		return
+	if strings.Contains(os.Getenv("GODEBUG"), "cpu.") {
+		t.Skip("GODEBUG may override features")
 	}
 
 	if cpu.ARM64.HasCPUID {
@@ -26,29 +30,25 @@ func TestARM64WindowsFeatures(t *testing.T) {
 		t.Fatal("IsNeoverse expected false, got true")
 	}
 
-	if got, want := cpu.ARM64.HasAES, windows.IsProcessorFeaturePresent(windows.PF_ARM_V8_CRYPTO_INSTRUCTIONS_AVAILABLE); got != want {
-		t.Fatalf("HasAES expected %v, got %v", want, got)
-	}
-	if got, want := cpu.ARM64.HasPMULL, windows.IsProcessorFeaturePresent(windows.PF_ARM_V8_CRYPTO_INSTRUCTIONS_AVAILABLE); got != want {
-		t.Fatalf("HasPMULL expected %v, got %v", want, got)
-	}
-	if got, want := cpu.ARM64.HasSHA1, windows.IsProcessorFeaturePresent(windows.PF_ARM_V8_CRYPTO_INSTRUCTIONS_AVAILABLE); got != want {
-		t.Fatalf("HasSHA1 expected %v, got %v", want, got)
-	}
-	if got, want := cpu.ARM64.HasSHA2, windows.IsProcessorFeaturePresent(windows.PF_ARM_V8_CRYPTO_INSTRUCTIONS_AVAILABLE); got != want {
-		t.Fatalf("HasSHA2 expected %v, got %v", want, got)
-	}
-
-	if got, want := cpu.ARM64.HasSHA3, windows.IsProcessorFeaturePresent(windows.PF_ARM_SHA3_INSTRUCTIONS_AVAILABLE); got != want {
-		t.Fatalf("HasSHA3 expected %v, got %v", want, got)
-	}
-	if got, want := cpu.ARM64.HasCRC32, windows.IsProcessorFeaturePresent(windows.PF_ARM_V8_CRC32_INSTRUCTIONS_AVAILABLE); got != want {
-		t.Fatalf("HasCRC32 expected %v, got %v", want, got)
-	}
-	if got, want := cpu.ARM64.HasSHA512, windows.IsProcessorFeaturePresent(windows.PF_ARM_SHA512_INSTRUCTIONS_AVAILABLE); got != want {
-		t.Fatalf("HasSHA512 expected %v, got %v", want, got)
-	}
-	if got, want := cpu.ARM64.HasATOMICS, windows.IsProcessorFeaturePresent(windows.PF_ARM_V81_ATOMIC_INSTRUCTIONS_AVAILABLE); got != want {
-		t.Fatalf("HasATOMICS expected %v, got %v", want, got)
+	// Use the Windows SDK feature IDs independently of the package constants.
+	proc := syscall.NewLazyDLL("kernel32.dll").NewProc("IsProcessorFeaturePresent")
+	for _, tc := range []struct {
+		name string
+		got  bool
+		id   uintptr
+	}{
+		{"HasAES", cpu.ARM64.HasAES, 30},
+		{"HasPMULL", cpu.ARM64.HasPMULL, 30},
+		{"HasSHA1", cpu.ARM64.HasSHA1, 30},
+		{"HasSHA2", cpu.ARM64.HasSHA2, 30},
+		{"HasSHA3", cpu.ARM64.HasSHA3, 64},
+		{"HasCRC32", cpu.ARM64.HasCRC32, 31},
+		{"HasSHA512", cpu.ARM64.HasSHA512, 65},
+		{"HasATOMICS", cpu.ARM64.HasATOMICS, 34},
+	} {
+		present, _, _ := proc.Call(tc.id)
+		if want := present != 0; tc.got != want {
+			t.Errorf("%s expected %v, got %v", tc.name, want, tc.got)
+		}
 	}
 }

@@ -2,9 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
+//go:build arm64
+
 package cpu
 
-import _ "unsafe" // for linkname
+import "syscall"
 
 const (
 	_PF_ARM_V8_CRYPTO_INSTRUCTIONS_AVAILABLE  = 30
@@ -14,7 +16,10 @@ const (
 	_PF_ARM_SHA512_INSTRUCTIONS_AVAILABLE     = 65
 )
 
-// isProcessorFeaturePresent calls windows IsProcessorFeaturePresent API.
-//
-//go:linknamestd isProcessorFeaturePresent
-func isProcessorFeaturePresent(processorFeature uint32) bool // Implemented in runtime package.
+// The runtime's isProcessorFeaturePresent hook is internal to the standard library.
+var procIsProcessorFeaturePresent = syscall.NewLazyDLL("kernel32.dll").NewProc("IsProcessorFeaturePresent")
+
+func isProcessorFeaturePresent(processorFeature uint32) bool {
+	present, _, _ := procIsProcessorFeaturePresent.Call(uintptr(processorFeature))
+	return present != 0
+}
