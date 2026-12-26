@@ -7,14 +7,11 @@
 package cpu_test
 
 import (
-	. "internal/cpu"
-	"internal/godebug"
-	"internal/testenv"
 	"os"
-	"os/exec"
 	"strconv"
-	"strings"
 	"testing"
+
+	. "github.com/metacubex/cpu"
 )
 
 func TestX86ifAVX2hasAVX(t *testing.T) {
@@ -51,7 +48,7 @@ func TestDisableSSE3(t *testing.T) {
 func TestSSE3DebugOption(t *testing.T) {
 	MustHaveDebugOptionsSupport(t)
 
-	if godebug.New("#cpu.sse3").Value() != "off" {
+	if debugOption("cpu.sse3") != "off" {
 		t.Skipf("skipping test: GODEBUG=cpu.sse3=off not set")
 	}
 
@@ -77,7 +74,7 @@ func TestAVX512VPCLMULQDQDebugOption(t *testing.T) {
 	MustHaveDebugOptionsSupport(t)
 
 	const wantEnv = "GO_CPU_TEST_WANT_VPCLMULQDQ"
-	if godebug.New("#cpu.avx512vpclmulqdq").Value() == "off" {
+	if debugOption("cpu.avx512vpclmulqdq") == "off" {
 		// This is the child process, or the test was run with the
 		// setting.
 		if X86.HasAVX512VPCLMULQDQ {
@@ -89,16 +86,16 @@ func TestAVX512VPCLMULQDQDebugOption(t *testing.T) {
 		return
 	}
 
-	cmd := exec.Command(testenv.Executable(t), "-test.run=^TestAVX512VPCLMULQDQDebugOption$")
-	cmd.Env = append(cmd.Env, "GODEBUG=cpu.avx512vpclmulqdq=off", wantEnv+"="+strconv.FormatBool(X86.HasVPCLMULQDQ))
-	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("with GODEBUG=cpu.avx512vpclmulqdq=off: %v\n%s", err, out)
+	// Older Go runtimes print their own "unknown cpu feature" warning.
+	// Check this package's option table independently of that output.
+	for _, o := range Options() {
+		if o.Name == "avx512vpclmulqdq" && o.Feature == &X86.HasAVX512VPCLMULQDQ {
+			opts := os.Getenv("GODEBUG") + ",cpu.avx512vpclmulqdq=off"
+			runDebugOptionsTest(t, t.Name(), opts, wantEnv+"="+strconv.FormatBool(X86.HasVPCLMULQDQ))
+			return
+		}
 	}
-	// The package reports options it doesn't know as it initializes.
-	if strings.Contains(string(out), "unknown cpu feature") {
-		t.Errorf("with GODEBUG=cpu.avx512vpclmulqdq=off, the package complained about the setting:\n%s", out)
-	}
+	t.Fatal("missing cpu.avx512vpclmulqdq option")
 }
 
 func TestDisableCascade(t *testing.T) {
@@ -156,7 +153,7 @@ func TestDisableCascadeOption(t *testing.T) {
 	MustHaveDebugOptionsSupport(t)
 
 	checked := false
-	if godebug.New("#cpu.aes").Value() == "off" {
+	if debugOption("cpu.aes") == "off" {
 		checked = true
 		if X86.HasAES {
 			t.Errorf("X86.HasAES expected false, got true")
@@ -168,7 +165,7 @@ func TestDisableCascadeOption(t *testing.T) {
 			t.Errorf("X86.HasAVX512VAES expected false, got true")
 		}
 	}
-	if godebug.New("#cpu.pclmulqdq").Value() == "off" {
+	if debugOption("cpu.pclmulqdq") == "off" {
 		checked = true
 		if X86.HasPCLMULQDQ {
 			t.Errorf("X86.HasPCLMULQDQ expected false, got true")
@@ -180,7 +177,7 @@ func TestDisableCascadeOption(t *testing.T) {
 			t.Errorf("X86.HasAVX512VPCLMULQDQ expected false, got true")
 		}
 	}
-	if godebug.New("#cpu.vpclmulqdq").Value() == "off" {
+	if debugOption("cpu.vpclmulqdq") == "off" {
 		checked = true
 		// Disabling VPCLMULQDQ must disable it at every vector width.
 		if X86.HasVPCLMULQDQ {
@@ -190,7 +187,7 @@ func TestDisableCascadeOption(t *testing.T) {
 			t.Errorf("X86.HasAVX512VPCLMULQDQ expected false, got true")
 		}
 	}
-	if godebug.New("#cpu.avx").Value() == "off" {
+	if debugOption("cpu.avx") == "off" {
 		checked = true
 		if X86.HasAVX {
 			t.Errorf("X86.HasAVX expected false, got true")
@@ -212,7 +209,7 @@ func TestDisableCascadeOption(t *testing.T) {
 		}
 		checkNoAVX512(t)
 	}
-	if godebug.New("#cpu.avx2").Value() == "off" {
+	if debugOption("cpu.avx2") == "off" {
 		checked = true
 		if X86.HasAVX2 {
 			t.Errorf("X86.HasAVX2 expected false, got true")
@@ -222,7 +219,7 @@ func TestDisableCascadeOption(t *testing.T) {
 		}
 		checkNoAVX512(t)
 	}
-	if godebug.New("#cpu.avx512f").Value() == "off" {
+	if debugOption("cpu.avx512f") == "off" {
 		checked = true
 		checkNoAVX512(t)
 	}

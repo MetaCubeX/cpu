@@ -7,8 +7,9 @@
 package cpu_test
 
 import (
-	"internal/cpu"
 	"testing"
+
+	"github.com/metacubex/cpu"
 )
 
 // Tests fetching data cache sizes. This test only checks that DataCacheSizes

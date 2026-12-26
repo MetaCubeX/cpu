@@ -4,6 +4,5 @@
 
 package cpu
 
-var (
-	Options = options
-)
+// This module fills options in init, after package variables have been set.
+func Options() []option { return options }

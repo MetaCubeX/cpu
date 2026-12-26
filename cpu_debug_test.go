@@ -5,33 +5,46 @@
 package cpu_test
 
 import (
-	. "internal/cpu"
-	"internal/godebug"
-	"internal/testenv"
+	"os"
 	"os/exec"
 	"runtime"
+	"strings"
 	"testing"
+
+	. "github.com/metacubex/cpu"
 )
 
 func MustHaveDebugOptionsSupport(t *testing.T) {
 	switch runtime.GOOS {
-	case "aix", "darwin", "ios", "dragonfly", "freebsd", "netbsd", "openbsd", "illumos", "solaris", "linux":
+	case "aix", "darwin", "dragonfly", "freebsd", "netbsd", "openbsd", "illumos", "solaris", "linux", "windows":
 	default:
-		t.Skipf("skipping test: cpu feature options not supported by OS")
+		t.Skipf("skipping test: cannot run a test subprocess on this OS")
 	}
 }
 
-func MustSupportFeatureDetection(t *testing.T) {
-	// TODO: add platforms that do not have CPU feature detection support.
+// debugOption returns the last setting for name, like internal/godebug.
+func debugOption(name string) string {
+	var value string
+	for _, field := range strings.Split(os.Getenv("GODEBUG"), ",") {
+		if key, v, ok := strings.Cut(field, "="); ok && key == name {
+			value = v
+		}
+	}
+	return value
 }
 
-func runDebugOptionsTest(t *testing.T, test string, options string) {
+func runDebugOptionsTest(t *testing.T, test, options string, extraEnv ...string) {
+	t.Helper()
 	MustHaveDebugOptionsSupport(t)
 
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
 	env := "GODEBUG=" + options
-
-	cmd := exec.Command(testenv.Executable(t), "-test.run=^"+test+"$")
-	cmd.Env = append(cmd.Env, env)
+	cmd := exec.Command(exe, "-test.run=^"+test+"$")
+	cmd.Env = append(os.Environ(), env)
+	cmd.Env = append(cmd.Env, extraEnv...)
 
 	output, err := cmd.CombinedOutput()
 	if err != nil {
@@ -41,18 +54,17 @@ func runDebugOptionsTest(t *testing.T, test string, options string) {
 }
 
 func TestDisableAllCapabilities(t *testing.T) {
-	MustSupportFeatureDetection(t)
 	runDebugOptionsTest(t, "TestAllCapabilitiesDisabled", "cpu.all=off")
 }
 
 func TestAllCapabilitiesDisabled(t *testing.T) {
 	MustHaveDebugOptionsSupport(t)
 
-	if godebug.New("#cpu.all").Value() != "off" {
+	if debugOption("cpu.all") != "off" {
 		t.Skipf("skipping test: GODEBUG=cpu.all=off not set")
 	}
 
-	for _, o := range Options {
+	for _, o := range Options() {
 		want := false
 		if got := *o.Feature; got != want {
 			t.Errorf("%v: expected %v, got %v", o.Name, want, got)

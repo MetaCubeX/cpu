@@ -7,9 +7,9 @@
 package cpu_test
 
 import (
-	. "internal/cpu"
-	"internal/godebug"
 	"testing"
+
+	. "github.com/metacubex/cpu"
 )
 
 func TestRISCV64VectorLength(t *testing.T) {
@@ -28,7 +28,7 @@ func TestDisableZbb(t *testing.T) {
 func TestZbbDebugOption(t *testing.T) {
 	MustHaveDebugOptionsSupport(t)
 
-	if godebug.New("#cpu.zbb").Value() != "off" {
+	if debugOption("cpu.zbb") != "off" {
 		t.Skipf("skipping test: GODEBUG=cpu.zbb=off not set")
 	}
 
@@ -48,12 +48,15 @@ func TestDisableV(t *testing.T) {
 func TestVDebugOption(t *testing.T) {
 	MustHaveDebugOptionsSupport(t)
 
-	if godebug.New("#cpu.v").Value() != "off" {
+	if debugOption("cpu.v") != "off" {
 		t.Skipf("skipping test: GODEBUG=cpu.v=off not set")
 	}
 
 	if RISCV64.HasV {
 		t.Errorf("RISCV64.HasV is true, want false")
+	}
+	if RISCV64.VLENB != 0 {
+		t.Errorf("RISCV64.VLENB = %d, want 0", RISCV64.VLENB)
 	}
 }
 
@@ -68,7 +71,7 @@ func TestDisableZvbb(t *testing.T) {
 func TestZvbbDebugOption(t *testing.T) {
 	MustHaveDebugOptionsSupport(t)
 
-	if godebug.New("#cpu.zvbb").Value() != "off" {
+	if debugOption("cpu.zvbb") != "off" {
 		t.Skipf("skipping test: GODEBUG=cpu.zvbb=off not set")
 	}
 

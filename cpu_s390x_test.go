@@ -6,10 +6,11 @@ package cpu_test
 
 import (
 	"errors"
-	. "internal/cpu"
 	"os"
 	"regexp"
 	"testing"
+
+	. "github.com/metacubex/cpu"
 )
 
 func getFeatureList() ([]string, error) {
@@ -28,7 +29,7 @@ func getFeatureList() ([]string, error) {
 func TestS390XAgainstCPUInfo(t *testing.T) {
 	// mapping of linux feature strings to S390X fields
 	mapping := make(map[string]*bool)
-	for _, option := range Options {
+	for _, option := range Options() {
 		mapping[option.Name] = option.Feature
 	}
 
