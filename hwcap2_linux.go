@@ -1,4 +1,4 @@
-//go:build linux && (arm || ppc64 || ppc64le)
+//go:build linux && (arm || arm64 || ppc64 || ppc64le)
 
 package cpu
 
